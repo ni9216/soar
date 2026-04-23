@@ -1,0 +1,4 @@
+requests>=2.31.0
+python-nmap>=0.0.1
+python-dotenv>=1.0.0
+vt-py>=0.20.0
