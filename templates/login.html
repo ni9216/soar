@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Incident #{{ incident.id }}</title>
+    <style>
+        body {
+            background: #0b1220;
+            color: white;
+            font-family: Arial;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .back {
+            color: #60a5fa;
+            text-decoration: none;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        .back:hover {
+            color: #93c5fd;
+        }
+
+        .card {
+            background: #111827;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #1f2937;
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .critical { background: #ff4757; }
+        .high { background: #ffa502; }
+        .medium { background: #ffd93d; color: #333; }
+        .low { background: #6bcf7f; }
+        .new { background: #3b82f6; }
+        .resolved { background: #10b981; }
+
+        .comment {
+            background: #1f2937;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .comment-user {
+            font-weight: bold;
+            color: #60a5fa;
+            font-size: 12px;
+        }
+
+        .comment-time {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-left: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            color: white;
+            font-family: Arial;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #3b82f6;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .no-comments {
+            text-align: center;
+            color: #9ca3af;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <a href="/" class="back">← Back to Dashboard</a>
+
+    <div class="card">
+        <h2>#{{ incident.id }} - {{ incident.title }}</h2>
+        <p>
+            <span class="badge {{ incident.severity.lower() }}">{{ incident.severity }}</span>
+            <span class="badge {{ incident.status.lower() }}">{{ incident.status }}</span>
+        </p>
+        <p><b>Type:</b> {{ incident.type }}</p>
+        <p><b>Created:</b> {{ incident.created_at.strftime('%Y-%m-%d %H:%M:%S') if incident.created_at else 'N/A' }}</p>
+        {% if incident.description %}
+        <p><b>Description:</b></p>
+        <p style="background: #1f2937; padding: 10px; border-radius: 6px;">{{ incident.description }}</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h3>💬 Comments</h3>
+        
+        {% if incident.comments %}
+            {% for comment in incident.comments %}
+            <div class="comment">
+                <div>
+                    <span class="comment-user">{{ comment.user }}</span>
+                    <span class="comment-time">{{ comment.created_at }}</span>
+                </div>
+                <p style="margin: 10px 0 0 0;">{{ comment.text }}</p>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-comments">
+                <p>No comments yet. Be the first to add one! 💭</p>
+            </div>
+        {% endif %}
+
+        <form method="POST" action="/comment/{{ incident.id }}" style="margin-top: 20px;">
+            <textarea name="text" placeholder="Add a comment..." required rows="4"></textarea>
+            <button type="submit">Post Comment</button>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
