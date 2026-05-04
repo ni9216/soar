@@ -64,6 +64,6 @@ Deployed on:
 ## 👨‍💻 Author
 
 Nicholas Opiyo  
-Cybersecurity & SOC Automation Engineer  
+Cybersecurity Analyst 
 GitHub: https://github.com/ni9216  
 Nairobi, Kenya 🇰🇪
