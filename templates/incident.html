@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Incident Details - SOAR</title>
+    <style>
+        body {
+            background: #0b1220;
+            color: white;
+            font-family: Arial;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #111827;
+            padding: 15px;
+            margin-top: 10px;
+            border-radius: 10px;
+            border: 1px solid #1f2937;
+        }
+
+        .incident-header {
+            background: #111827;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3b82f6;
+            margin-bottom: 20px;
+        }
+
+        .incident-header.critical {
+            border-left-color: #ff4757;
+        }
+
+        .incident-header.high {
+            border-left-color: #ffa502;
+        }
+
+        .incident-header.medium {
+            border-left-color: #ffd93d;
+        }
+
+        .incident-header.low {
+            border-left-color: #6bcf7f;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .critical {
+            background: #ff4757;
+            color: white;
+        }
+
+        .high {
+            background: #ffa502;
+            color: white;
+        }
+
+        .medium {
+            background: #ffd93d;
+            color: #333;
+        }
+
+        .low {
+            background: #6bcf7f;
+            color: white;
+        }
+
+        .resolved {
+            background: #10b981;
+            color: white;
+        }
+
+        .new {
+            background: #3b82f6;
+            color: white;
+        }
+
+        a {
+            color: #60a5fa;
+            text-decoration: none;
+        }
+
+        a:hover {
+            color: #93c5fd;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            color: white;
+            font-family: Arial;
+            box-sizing: border-box;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #3b82f6;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        .comment {
+            background: #1f2937;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .comment-user {
+            font-weight: bold;
+            color: #60a5fa;
+            margin-bottom: 5px;
+        }
+
+        .comment-time {
+            font-size: 11px;
+            color: #9ca3af;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        h3 {
+            margin-top: 20px;
+        }
+
+        .field {
+            margin: 15px 0;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #9ca3af;
+            margin-bottom: 5px;
+        }
+
+        .field-value {
+            color: #e5e7eb;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <h1>#{{ incident.id }} - {{ incident.title }}</h1>
+        <a href="/">← Back to Dashboard</a>
+    </div>
+
+    <!-- Incident Details -->
+    <div class="incident-header {{ incident.severity.lower() }}">
+        <div class="field">
+            <span class="badge {{ incident.severity.lower() }}">{{ incident.severity }}</span>
+            <span class="badge {{ incident.status.lower() }}">{{ incident.status }}</span>
+        </div>
+        
+        <div class="field">
+            <div class="field-label">Type</div>
+            <div class="field-value">{{ incident.type }}</div>
+        </div>
+
+        <div class="field">
+            <div class="field-label">Created At</div>
+            <div class="field-value">{{ incident.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</div>
+        </div>
+
+        {% if incident.resolved_at %}
+        <div class="field">
+            <div class="field-label">Resolved At</div>
+            <div class="field-value">{{ incident.resolved_at.strftime("%Y-%m-%d %H:%M:%S") }}</div>
+        </div>
+        {% endif %}
+
+        <div class="field">
+            <div class="field-label">Description</div>
+            <div class="field-value">{{ incident.description if incident.description else 'No description provided' }}</div>
+        </div>
+    </div>
+
+    <!-- Assignment Section -->
+    <div class="card">
+        <h3>👤 Assignment</h3>
+        <form method="POST" action="/assign/{{ incident.id }}">
+            <select name="assigned_to">
+                <option value="">Unassigned</option>
+                {% for u in users %}
+                <option value="{{ u.id }}" {% if incident.assigned_to == u.id %}selected{% endif %}>{{ u.username }} ({{ u.role }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Update Assignment</button>
+        </form>
+        {% if incident.assigned_to_user %}
+        <p style="color: #60a5fa;">Currently assigned to: <strong>{{ incident.assigned_to_user }}</strong></p>
+        {% else %}
+        <p style="color: #9ca3af;">Not assigned to anyone</p>
+        {% endif %}
+    </div>
+
+    <!-- Comments Section -->
+    <div class="card">
+        <h3>💬 Comments</h3>
+
+        <form method="POST" action="/comment/{{ incident.id }}">
+            <textarea name="text" placeholder="Add a comment..." rows="3" required></textarea>
+            <button type="submit">Add Comment</button>
+        </form>
+
+        {% if incident.comments %}
+            {% for c in incident.comments %}
+            <div class="comment">
+                <div class="comment-user">{{ c.user }}</div>
+                <div style="margin: 10px 0;">{{ c.text }}</div>
+                <div class="comment-time">{{ c.created_at }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color: #9ca3af; text-align: center; margin-top: 20px;">No comments yet. Start the conversation! 💭</p>
+        {% endif %}
+    </div>
+
+    <!-- Actions -->
+    {% if incident.status != 'RESOLVED' %}
+    <div class="card">
+        <h3>⚡ Actions</h3>
+        <a href="/resolve/{{ incident.id }}" style="display: inline-block; padding: 10px 20px; background: #10b981; border-radius: 6px; color: white; text-decoration: none;">✓ Mark as Resolved</a>
+    </div>
+    {% endif %}
+
+</body>
+</html>

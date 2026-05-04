@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Management - SOAR</title>
+    <style>
+        body {
+            background: #0b1220;
+            color: white;
+            font-family: Arial;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #111827;
+            padding: 15px;
+            margin-top: 10px;
+            border-radius: 10px;
+            border: 1px solid #1f2937;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th {
+            background: #1f2937;
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #374151;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #374151;
+        }
+
+        tr:hover {
+            background: #1f2937;
+        }
+
+        a {
+            color: #60a5fa;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+
+        a:hover {
+            color: #93c5fd;
+        }
+
+        .role-admin {
+            color: #ff4757;
+            font-weight: bold;
+        }
+
+        .role-analyst {
+            color: #10b981;
+        }
+
+        button {
+            background: #3b82f6;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        h1 {
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <div>
+            <h1>👥 User Management</h1>
+            <p style="color: #9ca3af; margin: 5px 0;">Logged in as <strong>{{ user }}</strong> ({{ role }})</p>
+        </div>
+        <div>
+            <a href="/">← Back to Dashboard</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <button onclick="location.href='/user/create'">+ Create New User</button>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Created At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.username }}</td>
+                    <td><span class="role-{{ u.role }}">{{ u.role.upper() }}</span></td>
+                    <td>{{ u.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                    <td>
+                        <a href="/user/edit/{{ u.id }}">Edit</a>
+                        <a href="/user/delete/{{ u.id }}" onclick="return confirm('Delete user?')">Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

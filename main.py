@@ -8,6 +8,14 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from dotenv import load_dotenv
 import vt
+from flask import Flask
+from database import db, Incident, Comment, User
+
+# Create Flask app for database context
+app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///soar.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+db.init_app(app)
 
 # ============================================
 # LOAD ENVIRONMENT VARIABLES
@@ -32,7 +40,6 @@ print("   ✅ Email configured" if all([EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAI
 # GLOBAL VARIABLES
 # ============================================
 
-incidents = []
 scan_results = []
 
 # ============================================
@@ -44,8 +51,16 @@ def send_slack_alert(incident, message_type="created"):
         print("   ❌ Slack webhook not configured")
         return False
 
+    # Handle both dict and model objects
+    if isinstance(incident, dict):
+        incident_id = incident.get('id')
+        incident_title = incident.get('title')
+    else:
+        incident_id = incident['id']
+        incident_title = incident['title']
+
     message = {
-        "text": f"🚨 Incident #{incident['id']}: {incident['title']}",
+        "text": f"🚨 Incident #{incident_id}: {incident_title}",
     }
 
     try:
@@ -70,18 +85,34 @@ def send_email_alert(incident):
         return False
 
     try:
+        # Handle both dict and model objects
+        if isinstance(incident, dict):
+            incident_id = incident.get('id')
+            incident_title = incident.get('title')
+            incident_severity = incident.get('severity')
+            incident_type = incident.get('type')
+            incident_status = incident.get('status')
+            incident_created = incident.get('created_at')
+        else:
+            incident_id = incident['id']
+            incident_title = incident['title']
+            incident_severity = incident['severity']
+            incident_type = incident['type']
+            incident_status = incident['status']
+            incident_created = incident['created_at']
+
         msg = MIMEMultipart()
         msg['From'] = EMAIL_USER
         msg['To'] = EMAIL_USER
-        msg['Subject'] = f"🚨 Incident #{incident['id']} - {incident['severity']}"
+        msg['Subject'] = f"🚨 Incident #{incident_id} - {incident_severity}"
 
         body = f"""
-Incident ID: {incident['id']}
-Title: {incident['title']}
-Severity: {incident['severity']}
-Type: {incident['type']}
-Status: {incident['status']}
-Time: {incident['created_at']}
+Incident ID: {incident_id}
+Title: {incident_title}
+Severity: {incident_severity}
+Type: {incident_type}
+Status: {incident_status}
+Time: {incident_created}
 """
         msg.attach(MIMEText(body, 'plain'))
 
@@ -146,38 +177,41 @@ def perform_nmap_scan(target):
 # ============================================
 
 def create_incident(title, incident_type, severity, description=""):
-    incident = {
-        'id': len(incidents) + 1,
-        'title': title,
-        'type': incident_type,
-        'severity': severity,
-        'description': description,
-        'status': 'NEW',
-        'created_at': datetime.now().isoformat()
-    }
+    with app.app_context():
+        incident = Incident(
+            title=title,
+            type=incident_type,
+            severity=severity,
+            description=description,
+            status='NEW'
+        )
+        db.session.add(incident)
+        db.session.commit()
 
-    incidents.append(incident)
-
-    print(f"\n✅ Incident #{incident['id']} created")
-
-    send_slack_alert(incident)
-
-    if severity in ["CRITICAL", "HIGH"]:
-        send_email_alert(incident)
+        print(f"\n✅ Incident #{incident.id} created")
+        send_slack_alert(incident.to_dict())
+        
+        if severity in ["CRITICAL", "HIGH"]:
+            send_email_alert(incident.to_dict())
 
 def list_incidents():
-    print("\n📋 Incidents:")
-    for i in incidents:
-        print(f"#{i['id']} {i['severity']} - {i['title']} ({i['status']})")
+    with app.app_context():
+        incidents = Incident.query.all()
+        print("\n📋 Incidents:")
+        for i in incidents:
+            print(f"#{i.id} {i.severity} - {i.title} ({i.status})")
 
 def resolve_incident(iid):
-    for i in incidents:
-        if i['id'] == iid:
-            i['status'] = "RESOLVED"
+    with app.app_context():
+        incident = Incident.query.get(iid)
+        if incident:
+            incident.status = "RESOLVED"
+            incident.resolved_at = datetime.utcnow()
+            db.session.commit()
             print(f"✅ Incident #{iid} resolved")
-            send_slack_alert(i, "resolved")
+            send_slack_alert(incident.to_dict(), "resolved")
             return
-    print("❌ Not found")
+        print("❌ Not found")
 
 # ============================================
 # MENU

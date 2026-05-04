@@ -253,9 +253,14 @@
 
 <div class="top">
     <h2>🛡️ SOC Dashboard</h2>
-    <div>
-        Logged in as <b>{{ user }}</b> |
-        <a href="/logout">Logout</a>
+    <div style="text-align: right;">
+        <div style="margin-bottom: 10px;">
+            <strong>{{ user }}</strong> <span style="color: #9ca3af;">({{ role }})</span>
+        </div>
+        <div>
+            {% if role == 'admin' %}<a href="/users">👥 Manage Users</a> | {% endif %}
+            <a href="/logout">Logout</a>
+        </div>
     </div>
 </div>
 
@@ -299,6 +304,12 @@
                 <option>MEDIUM</option>
                 <option>LOW</option>
             </select>
+            <select name="assigned_to">
+                <option value="">Assign to (optional)</option>
+                {% for u in users %}
+                <option value="{{ u.id }}">{{ u.username }} ({{ u.role }})</option>
+                {% endfor %}
+            </select>
             <textarea name="description" placeholder="Description (optional)" rows="3"></textarea>
             <button type="submit">Create Incident</button>
         </form>
@@ -307,24 +318,49 @@
 </div>
 
 <!-- Filter Section -->
-<div class="filter-section">
-    <span style="align-self: center; font-weight: bold;">Filter:</span>
-    <button class="filter-btn active" onclick="filterIncidents('all')">All</button>
-    <button class="filter-btn" onclick="filterIncidents('CRITICAL')">Critical</button>
-    <button class="filter-btn" onclick="filterIncidents('HIGH')">High</button>
-    <button class="filter-btn" onclick="filterIncidents('NEW')">New</button>
-    <button class="filter-btn" onclick="filterIncidents('RESOLVED')">Resolved</button>
+<div class="filter-section" style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <span style="align-self: center; font-weight: bold;">Filters:</span>
+    
+    <select onchange="applyFilters()" id="severity-filter" style="width: auto; padding: 8px 12px;">
+        <option value="">All Severities</option>
+        <option value="CRITICAL">CRITICAL</option>
+        <option value="HIGH">HIGH</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="LOW">LOW</option>
+    </select>
+
+    <select onchange="applyFilters()" id="status-filter" style="width: auto; padding: 8px 12px;">
+        <option value="">All Status</option>
+        <option value="NEW">NEW</option>
+        <option value="RESOLVED">RESOLVED</option>
+    </select>
+
+    <select onchange="applyFilters()" id="assigned-filter" style="width: auto; padding: 8px 12px;">
+        <option value="">All Assignments</option>
+        <option value="unassigned">Unassigned</option>
+        {% for u in users %}
+        <option value="{{ u.id }}">{{ u.username }}</option>
+        {% endfor %}
+    </select>
+
+    <a href="/" style="padding: 8px 12px; background: #1f2937; border: 1px solid #374151; border-radius: 4px; align-self: center;">Clear Filters</a>
 </div>
 
 <h3>📊 All Incidents</h3>
 
 {% if incidents %}
     {% for i in incidents %}
-    <div class="incident-card {{ i.severity.lower() }}" data-severity="{{ i.severity }}" data-status="{{ i.status }}">
+    <div class="incident-card {{ i.severity.lower() }}" data-severity="{{ i.severity }}" data-status="{{ i.status }}" data-assigned="{{ i.assigned_to or 'unassigned' }}">
         <b>#{{ i.id }} - {{ i.title }}</b><br>
         <small>Type: <b>{{ i.type }}</b> | 
         Severity: <span class="badge {{ i.severity.lower() }}">{{ i.severity }}</span> | 
-        Status: <span class="badge {{ i.status.lower() }}">{{ i.status }}</span></small><br>
+        Status: <span class="badge {{ i.status.lower() }}">{{ i.status }}</span>
+        {% if i.assigned_to_user %}
+        | 👤 <span style="color: #60a5fa;">{{ i.assigned_to_user }}</span>
+        {% else %}
+        | <span style="color: #9ca3af;">Unassigned</span>
+        {% endif %}
+        </small><br>
         Created: {{ i.created_at.strftime('%Y-%m-%d %H:%M:%S') if i.created_at else 'N/A' }}<br>
 
         {% if i.status != "RESOLVED" %}
@@ -383,6 +419,29 @@ function filterIncidents(filter) {
         } else {
             card.style.display = card.dataset.severity === filter ? 'block' : 'none';
         }
+    });
+}
+
+function applyFilters() {
+    const severity = document.getElementById('severity-filter').value;
+    const status = document.getElementById('status-filter').value;
+    const assigned = document.getElementById('assigned-filter').value;
+    
+    const cards = document.querySelectorAll('.incident-card');
+    cards.forEach(card => {
+        let show = true;
+        
+        if (severity && card.dataset.severity !== severity) {
+            show = false;
+        }
+        if (status && card.dataset.status !== status) {
+            show = false;
+        }
+        if (assigned && card.dataset.assigned !== assigned) {
+            show = false;
+        }
+        
+        card.style.display = show ? 'block' : 'none';
     });
 }
 </script>
